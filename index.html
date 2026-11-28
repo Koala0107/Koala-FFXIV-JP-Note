@@ -4433,7 +4433,18 @@ var dbTimer = 0;
         var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
         var name = "koala-ffxiv-backup-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".json";
         var json = JSON.stringify({ app: "koala-ffxiv-jp-note", v: 1, at: d.toISOString(), data: data });
-        if (!dlApi) { toast("이 화면에서는 파일로 저장할 수 없어요. 브라우저에서 열어 주세요"); return; }
+        if (!dlApi) {
+          /* 깃허브 등 일반 웹페이지: 브라우저 다운로드로 저장 */
+          if (typeof window.claude === "undefined" || !window.claude || !window.claude.use) {
+            try {
+              var u = URL.createObjectURL(new Blob([json], { type: "application/json" })), a = document.createElement("a");
+              a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+              toast("백업 파일을 저장했어요"); return;
+            } catch (e) {}
+          }
+          toast("이 화면에서는 파일로 저장할 수 없어요. 브라우저에서 열어 주세요"); return;
+        }
         dlApi.save({ filename: name, data: new Blob([json], { type: "application/json" }) }).then(function () { toast("백업 파일을 저장했어요"); }, function (err) {
           var c = err && err.code;
           if (c === "declined") return;
